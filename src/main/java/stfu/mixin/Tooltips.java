@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.locale.Language;
 import org.joml.Vector2i;
 import org.joml.Vector2ic;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,23 +43,23 @@ public abstract class Tooltips {
             final int length = components.size();
             client.font.getSplitter().splitLines(new FormattedText() {
                 @Override
-                public <T> Optional<T> visit(ContentConsumer<T> visitor) {
-                    return visit((s, t)->visitor.accept(t), Style.EMPTY);
+                public <T> @NonNull Optional<T> visitUnbounded(@NonNull ContentConsumer<T> visitor) {
+                    return visitUnbounded((t, a)->visitor.accept(a), Style.EMPTY);
                 }
 
                 @Override
-                public <T> Optional<T> visit(StyledContentConsumer<T> visitor, Style s) {
-                    component.text.accept((index, style, codePoint) -> visitor.accept(style.applyTo(s), new String(Character.toChars(codePoint))).isEmpty());
+                public <T> @NonNull Optional<T> visitUnbounded(@NonNull StyledContentConsumer<T> visitor, @NonNull Style s) {
+                    component.text.accept((_, style, codePoint) -> visitor.accept(style.applyTo(s), new String(Character.toChars(codePoint))).isEmpty());
                     return Optional.empty();
                 }
-            }, guiWidth() - 12, Style.EMPTY, (t, lastLineWrapped) -> components.add(ClientTooltipComponent.create(Language.getInstance().getVisualOrder(t))));
+            }, guiWidth() - 12, Style.EMPTY, (t, _) -> components.add(ClientTooltipComponent.create(Language.getInstance().getVisualOrder(t))));
             if (components.size() == length) components.add(ClientTooltipComponent.create(FormattedCharSequence.composite()));
         }
 
         return components;
     }
 
-    @WrapOperation(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZLnet/minecraft/world/item/ItemStack;)V",
+    @WrapOperation(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ILnet/minecraft/world/item/ItemStack;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;positionTooltip(IIIIII)Lorg/joml/Vector2ic;"))
     private Vector2ic reposition(ClientTooltipPositioner instance, int screenWidth, int screenHeight, int mouseX, int mouseY, int width, int height, Operation<Vector2ic> original) {
         Vector2ic vector2ic = original.call(instance, screenWidth, screenHeight, mouseX, mouseY, width, height);
